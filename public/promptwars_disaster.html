@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chennai SafeGuard Hub - Disaster Response & Preparedness</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- MapLibre GL JS (Open-source WebGL map engine, zero API key required) -->
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        chennaiRed: '#dc2626',
+                        chennaiDark: '#0f172a',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Dark theme overrides for MapLibre GL JS */
+        .maplibregl-map {
+            background: #020617;
+            font-family: 'Inter', sans-serif;
+        }
+        .maplibregl-popup-content {
+            background: #0f172a !important;
+            color: #f1f5f9 !important;
+            border: 1px solid #334155 !important;
+            border-radius: 12px !important;
+            padding: 12px 14px !important;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.7) !important;
+        }
+        .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+            border-top-color: #0f172a !important;
+        }
+        .maplibregl-popup-anchor-top .maplibregl-popup-tip {
+            border-bottom-color: #0f172a !important;
+        }
+        .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+            border-right-color: #0f172a !important;
+        }
+        .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+            border-left-color: #0f172a !important;
+        }
+        .maplibregl-popup-close-button {
+            color: #94a3b8 !important;
+            font-size: 16px !important;
+            padding: 4px 8px !important;
+        }
+        .maplibregl-popup-close-button:hover {
+            color: #f8fafc !important;
+            background: transparent !important;
+        }
+        .maplibregl-ctrl-group {
+            background: #0f172a !important;
+            border: 1px solid #334155 !important;
+        }
+        .maplibregl-ctrl-group button {
+            background-color: #0f172a !important;
+            color: #e2e8f0 !important;
+        }
+        .maplibregl-ctrl-group button + button {
+            border-top: 1px solid #334155 !important;
+        }
+        .maplibregl-ctrl-group button:hover {
+            background-color: #1e293b !important;
+        }
+        .maplibregl-ctrl-icon {
+            filter: invert(0.9);
+        }
+        .maplibregl-ctrl-attrib {
+            background: rgba(15, 23, 42, 0.78) !important;
+            color: #94a3b8 !important;
+            font-size: 10px !important;
+        }
+        .maplibregl-ctrl-attrib a {
+            color: #cbd5e1 !important;
+        }
+        @keyframes markerPulse {
+            0% { transform: scale(0.95); opacity: 0.9; }
+            70% { transform: scale(1.9); opacity: 0; }
+            100% { transform: scale(1.9); opacity: 0; }
+        }
+        .custom-pin-wrapper {
+            position: relative;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .custom-pin-pulse {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            animation: markerPulse 2s infinite;
+            pointer-events: none;
+        }
+        .custom-pin-core {
+            position: relative;
+            width: 26px;
+            height: 26px;
+            border-radius: 9999px;
+            border: 2px solid #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 11px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased">
+
+    <!-- Top Chennai Emergency Ticker & NavIC Status Bar -->
+    <div class="bg-red-950/80 border-b border-red-900/50 text-red-200 text-xs py-2 px-4 flex flex-col sm:flex-row items-center justify-between gap-2 backdrop-blur-md">
+        <div class="flex items-center space-x-2 text-center sm:text-left">
+            <i class="fa-solid fa-satellite text-red-400 animate-pulse"></i>
+            <span class="font-bold text-white">NavIC Satellite Constellation Status:</span>
+            <span class="text-emerald-400 font-mono font-semibold">ONLINE (IRNSS-1I / GEO-7 Locked)</span>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span>GCC Helpline: <strong class="text-white">1913</strong></span>
+            <span>State EOC: <strong class="text-white">1070</strong></span>
+        </div>
+    </div>
+
+    <!-- Navigation Header -->
+    <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-br from-red-600 to-amber-600 text-white p-2.5 rounded-xl shadow-lg flex items-center justify-center">
+                    <i class="fa-solid fa-shield-halved text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">Chennai SafeGuard</h1>
+                    <p class="text-xs text-red-400 font-medium">Greater Chennai Corporation Disaster Hub</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <button onclick="toggleNavICModal()" class="hidden sm:flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl text-slate-200 transition-all">
+                    <i class="fa-solid fa-location-crosshairs text-emerald-400"></i>
+                    <span>NavIC Telemetry</span>
+                </button>
+                <button onclick="triggerSOSModal()" class="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 active:scale-95 text-white font-bold px-4 py-2 rounded-xl shadow-lg shadow-red-600/30 transition-all flex items-center space-x-2 text-sm">
+                    <i class="fa-solid fa-triangle-exclamation animate-bounce"></i>
+                    <span>SOS RESCUE</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="bg-slate-900 border-b border-slate-800 overflow-x-auto shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-2 sm:space-x-8 whitespace-nowrap">
+            <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn py-4 px-3 border-b-2 font-semibold text-sm transition-colors border-red-500 text-red-400 flex items-center space-x-2">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Chennai Live & Advisories</span>
+            </button>
+            <button onclick="switchTab('map')" id="tab-map" class="tab-btn py-4 px-3 border-b-2 font-medium text-sm transition-colors border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Local Zones & NavIC Map</span>
+            </button>
+            <button onclick="switchTab('contacts')" id="tab-contacts" class="tab-btn py-4 px-3 border-b-2 font-medium text-sm transition-colors border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+                <i class="fa-solid fa-phone-volume"></i>
+                <span>Helplines & GCC Services</span>
+            </button>
+            <button onclick="switchTab('shelters')" id="tab-shelters" class="tab-btn py-4 px-3 border-b-2 font-medium text-sm transition-colors border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+                <i class="fa-solid fa-house-chimney-medical"></i>
+                <span>Shelters & Capacity</span>
+            </button>
+            <button onclick="switchTab('volunteers')" id="tab-volunteers" class="tab-btn py-4 px-3 border-b-2 font-medium text-sm transition-colors border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+                <i class="fa-solid fa-people-group"></i>
+                <span>Volunteer Board</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ================= TAB 1: DASHBOARD & ADVISORIES ================= -->
+        <section id="content-dashboard" class="tab-content space-y-6">
+            <!-- Severe Weather Banner -->
+            <div class="bg-gradient-to-r from-red-950/80 via-slate-900 to-amber-950/80 border border-red-800/60 rounded-2xl p-5 shadow-xl">
+                <div class="flex items-start space-x-4">
+                    <div class="bg-red-600 text-white p-3 rounded-xl shadow-lg">
+                        <i class="fa-solid fa-cloud-bolt text-2xl"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h2 class="text-lg font-bold text-white">RED ALERT: Northeast Monsoon & Cyclonic Advisory</h2>
+                            <span class="bg-red-600/30 border border-red-500 text-red-300 text-xs px-3 py-1 rounded-full font-semibold">Severity: High (Chennai District)</span>
+                        </div>
+                        <p class="text-sm text-slate-300 mt-2 leading-relaxed">Heavy to extremely heavy rainfall forecast across Chennai coastal zones. Water logging reported in Velachery, Tambaram, and T. Nagar low-lying areas. Citizens advised to remain indoors and avoid underpasses.</p>
+                        <div class="mt-4 flex flex-wrap gap-3 text-xs">
+                            <span class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-gauge-high text-amber-400 mr-1.5"></i> Barometer: 1002 hPa</span>
+                            <span class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-wind text-cyan-400 mr-1.5"></i> Wind: 55 km/h ENE</span>
+                            <span class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-droplet text-blue-400 mr-1.5"></i> Tide / Adyar River: Warning Level</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Front Page Live Interactive Map Card (MapLibre GL + OpenFreeMap / OSM) -->
+            <div id="front-map-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                            <h3 class="font-bold text-white text-base sm:text-lg">Chennai Live Situation Map & Area Markers</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Powered by MapLibre GL & OpenFreeMap (no API key). Click any marker to inspect area risk, incidents, or shelters.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs">
+                            <button onclick="setFrontMapFilter('all')" id="filter-btn-all" class="map-filter-btn px-3 py-1.5 rounded-lg font-semibold bg-red-600 text-white transition-colors">All</button>
+                            <button onclick="setFrontMapFilter('zones')" id="filter-btn-zones" class="map-filter-btn px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-colors">Zones</button>
+                            <button onclick="setFrontMapFilter('incidents')" id="filter-btn-incidents" class="map-filter-btn px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-colors">Incidents</button>
+                            <button onclick="setFrontMapFilter('shelters')" id="filter-btn-shelters" class="map-filter-btn px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-colors">Shelters</button>
+                        </div>
+                        <select id="map-style-select" onchange="changeFrontMapStyle(this.value)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl focus:outline-none">
+                            <option value="dark">Dark Vector</option>
+                            <option value="fiord">Fiord Blue</option>
+                            <option value="osm">OSM Street</option>
+                        </select>
+                        <button onclick="locateUserOnMap()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 text-xs font-semibold px-3 py-2 rounded-xl transition-colors flex items-center space-x-1.5">
+                            <i class="fa-solid fa-location-crosshairs"></i>
+                            <span>Locate Me</span>
+                        </button>
+                        <button onclick="resetFrontMapView()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold px-3 py-2 rounded-xl transition-colors flex items-center space-x-1.5">
+                            <i class="fa-solid fa-expand"></i>
+                            <span>Reset View</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Area Jump Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-3" id="front-area-pills">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Map Container -->
+                <div class="relative rounded-xl overflow-hidden border border-slate-800">
+                    <div id="front-live-map" class="w-full h-[380px] sm:h-[440px]"></div>
+
+                    <!-- Live Map Legend Overlay -->
+                    <div class="bg-slate-950/90 backdrop-blur-md border-t border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-300">
+                        <div class="flex flex-wrap items-center gap-4">
+                            <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span><span>Severe / Alert</span></span>
+                            <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span><span>Moderate / Caution</span></span>
+                            <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span>Normal / Shelter Open</span></span>
+                            <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span><span>NavIC User Lock</span></span>
+                        </div>
+                        <span class="font-mono text-slate-400" id="front-map-status">Active Area: Greater Chennai (13.0350° N, 80.2250° E)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left 2 Cols: Live Incident Reports -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-white text-base flex items-center space-x-2">
+                                <i class="fa-solid fa-satellite-dish text-red-500"></i>
+                               <span>GCC Real-Time Incident Feed</span>
+                            </h3>
+                            <button onclick="refreshFeed()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold px-3 py-1.5 rounded-xl transition-colors flex items-center space-x-1.5">
+                                <i class="fa-solid fa-rotate-right" id="refresh-icon"></i>
+                                <span>Sync Telemetry</span>
+                            </button>
+                        </div>
+                        <div class="space-y-3" id="incident-list">
+                            <!-- Incident 1 -->
+                            <div onclick="focusFrontMapCoords(12.9791, 80.2212, 'Velachery 100 Feet Road')" class="cursor-pointer hover:border-red-700/80 transition-colors p-4 bg-slate-950/60 border border-slate-800/80 rounded-xl flex items-start space-x-3">
+                                <div class="bg-red-500/20 text-red-400 p-2.5 rounded-xl mt-0.5">
+                                    <i class="fa-solid fa-water"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <h4 class="font-semibold text-slate-100 text-sm">Velachery 100 Feet Road - Water Logging</h4>
+                                        <span class="text-xs text-slate-500 font-mono">12m ago</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mt-1">Water level approx 1.5 ft near Vijaya Nagar junction. Motorists advised to divert via Bypass Road.</p>
+                                    <div class="mt-2 flex items-center space-x-2">
+                                        <span class="text-[10px] bg-red-950 border border-red-800 text-red-300 font-bold px-2 py-0.5 rounded">Traffic Diversion</span>
+                                        <span class="text-[10px] text-slate-400">Source: GCC Zone XIII Monitoring</span>
+                                        <span class="text-[10px] text-red-400 font-semibold ml-auto"><i class="fa-solid fa-location-dot mr-1"></i>View on Map</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Incident 2 -->
+                            <div onclick="focusFrontMapCoords(13.0335, 80.2512, 'Alwarpet TTK Road')" class="cursor-pointer hover:border-amber-700/80 transition-colors p-4 bg-slate-950/60 border border-slate-800/80 rounded-xl flex items-start space-x-3">
+                                <div class="bg-amber-500/20 text-amber-400 p-2.5 rounded-xl mt-0.5">
+                                    <i class="fa-solid fa-tree"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <h4 class="font-semibold text-slate-100 text-sm">Alwarpet - Fallen Tree on Roadside</h4>
+                                        <span class="text-xs text-slate-500 font-mono">35m ago</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mt-1">Tree branch blocking one lane near TTK Road junction. Parks department chainsaw crew dispatched.</p>
+                                    <div class="mt-2 flex items-center space-x-2">
+                                        <span class="text-[10px] bg-amber-950 border border-amber-800 text-amber-300 font-bold px-2 py-0.5 rounded">Clearing In Progress</span>
+                                        <span class="text-[10px] text-slate-400">Source: Teynampet Zone IX</span>
+                                        <span class="text-[10px] text-amber-400 font-semibold ml-auto"><i class="fa-solid fa-location-dot mr-1"></i>View on Map</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Incident 3 -->
+                            <div onclick="focusFrontMapCoords(13.0525, 80.2810, 'Marina Beach Service Road')" class="cursor-pointer hover:border-emerald-700/80 transition-colors p-4 bg-slate-950/60 border border-slate-800/80 rounded-xl flex items-start space-x-3">
+                                <div class="bg-cyan-500/20 text-cyan-400 p-2.5 rounded-xl mt-0.5">
+                                    <i class="fa-solid fa-house-chimney-medical"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <h4 class="font-semibold text-slate-100 text-sm">Marina Beach Service Road - Relief Camp Active</h4>
+                                        <span class="text-xs text-slate-500 font-mono">1h ago</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mt-1">Temporary relief center setup with food packets, medical kits, and backup generators.</p>
+                                    <div class="mt-2 flex items-center space-x-2">
+                                        <span class="text-[10px] bg-emerald-950 border border-emerald-800 text-emerald-300 font-bold px-2 py-0.5 rounded">Shelter Open</span>
+                                        <span class="text-[10px] text-slate-400">Source: Mylapore Zone VIII</span>
+                                        <span class="text-[10px] text-emerald-400 font-semibold ml-auto"><i class="fa-solid fa-location-dot mr-1"></i>View on Map</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Col: Personal Status & NavIC Quick Lock -->
+                <div class="space-y-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm">
+                        <h3 class="font-bold text-white text-base mb-3 flex items-center space-x-2">
+                            <i class="fa-solid fa-user-shield text-red-500"></i>
+                            <span>Safety Check-In Status</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mb-4">Broadcast your current safety condition to family and disaster management cells.</p>
+                        <div class="space-y-2.5">
+                            <button onclick="setChennaiStatus('Safe')" class="w-full py-3 px-4 bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-800/80 text-emerald-300 rounded-xl font-semibold text-xs transition-all flex items-center justify-between">
+                                <span class="flex items-center space-x-2">
+                                    <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+                                    <span>I am Safe in Chennai</span>
+                                </span>
+                                <span id="badge-safe" class="px-2 py-0.5 rounded-full bg-emerald-800 text-white hidden">Active</span>
+                            </button>
+                            <button onclick="setChennaiStatus('Need Assistance')" class="w-full py-3 px-4 bg-amber-950/60 hover:bg-amber-900/60 border border-amber-800/80 text-amber-300 rounded-xl font-semibold text-xs transition-all flex items-center justify-between">
+                                <span class="flex items-center space-x-2">
+                                    <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base"></i>
+                                    <span>Need Food/Water Supply</span>
+                                </span>
+                                <span id="badge-assist" class="px-2 py-0.5 rounded-full bg-amber-800 text-white hidden">Active</span>
+                            </button>
+                            <button onclick="setChennaiStatus('Critical Rescue')" class="w-full py-3 px-4 bg-red-950/60 hover:bg-red-900/60 border border-red-800/80 text-red-300 rounded-xl font-semibold text-xs transition-all flex items-center justify-between">
+                                <span class="flex items-center space-x-2">
+                                    <i class="fa-solid fa-circle-exclamation text-red-400 text-base"></i>
+                                    <span>Critical Rescue Needed</span>
+                                </span>
+                                <span id="badge-rescue" class="px-2 py-0.5 rounded-full bg-red-800 text-white hidden">Active</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- NavIC Satellite Telemetry Mini Card -->
+                    <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-5 text-white">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs uppercase font-mono tracking-widest text-slate-400">NavIC Positioning</span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                        </div>
+                        <div class="space-y-2 text-xs font-mono text-slate-300">
+                            <div class="flex justify-between"><span>Latitude:</span> <strong class="text-white" id="nav-lat">13.0827° N</strong></div>
+                            <div class="flex justify-between"><span>Longitude:</span> <strong class="text-white" id="nav-lng">80.2707° E</strong></div>
+                            <div class="flex justify-between"><span>Satellites Locked:</span> <strong class="text-emerald-400">7 (IRNSS)</strong></div>
+                            <div class="flex justify-between"><span>Accuracy:</span> <strong class="text-white">± 2.4 meters</strong></div>
+                        </div>
+                        <button onclick="scrollToFrontMap()" class="mt-4 w-full bg-slate-800 hover:bg-slate-700 text-xs font-semibold py-2 rounded-xl transition-colors border border-slate-700">Focus Live NavIC Map</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: LOCAL ZONES & NAVIC MAP ================= -->
+        <section id="content-map" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Chennai Local Zones & NavIC Positioning Map</h2>
+                    <p class="text-sm text-slate-400">Select any major Chennai neighborhood to view local risk status, coordinates, and nearby emergency shelters.</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs text-slate-400 font-mono">GPS Mode:</span>
+                    <span class="bg-emerald-950 border border-emerald-800 text-emerald-300 text-xs font-bold px-3 py-1 rounded-lg">NavIC High-Precision</span>
+                </div>
+            </div>
+
+            <!-- Interactive Zone Selector Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3" id="chennai-zone-grid">
+                <!-- Rendered by JS -->
+            </div>
+
+            <!-- Zone Details & Interactive Live Map View -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 flex flex-col gap-4">
+                    <div class="rounded-xl overflow-hidden border border-slate-800">
+                        <div id="zone-live-map" class="w-full h-[320px]"></div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs uppercase font-mono tracking-widest text-red-400 font-semibold" id="map-zone-tag">Zone IX - Teynampet</span>
+                                <h3 class="text-xl font-bold text-white mt-0.5" id="map-zone-title">T. Nagar Sector</h3>
+                            </div>
+                            <div class="bg-red-950/80 border border-red-800 text-red-300 px-3 py-1.5 rounded-xl text-xs font-mono font-bold self-start sm:self-auto">
+                                Risk Level: <span id="map-zone-risk" class="text-amber-400">Moderate Waterlogging</span>
+                            </div>
+                        </div>
+
+                        <div class="my-4 space-y-3">
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs font-mono bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
+                                <div>
+                                    <span class="text-slate-500 block">LATITUDE</span>
+                                    <strong class="text-white text-sm" id="map-val-lat">13.0418° N</strong>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block">LONGITUDE</span>
+                                    <strong class="text-white text-sm" id="map-val-lng">80.2341° E</strong>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block">ELEVATION</span>
+                                    <strong class="text-white text-sm">6.2 m MSL</strong>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-relaxed" id="map-zone-desc">Commercial hub near Panagal Park. Drainage pumps operational.</p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="triggerSOSModal()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5">
+                                <i class="fa-solid fa-bullhorn"></i>
+                                <span>Request Rescue for This Zone</span>
+                            </button>
+                            <button onclick="switchTab('shelters')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-4 py-2 rounded-xl text-xs transition-colors border border-slate-700">
+                                View Nearby Shelters
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Zone Quick Status List -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+                    <div>
+                        <h4 class="font-bold text-white text-sm mb-3 flex items-center space-x-2">
+                            <i class="fa-solid fa-tower-broadcast text-red-500"></i>
+                            <span>Chennai Region Telemetry</span>
+                        </h4>
+                        <div class="space-y-3 text-xs text-slate-300">
+                            <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                                <span>Adyar River Level:</span>
+                                <strong class="text-amber-400 font-mono">3.4m (Warning)</strong>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                                <span>Cooum River Level:</span>
+                                <strong class="text-emerald-400 font-mono">Normal</strong>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                                <span>Chembarambakkam Inflow:</span>
+                                <strong class="text-cyan-400 font-mono">1,200 cusecs</strong>
+                            </div>
+                            <div class="flex justify-between">
+                               <span>Power Substation Status:</span>
+                                <strong class="text-emerald-400 font-mono">98% Active</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
+                        NavIC L5 & S band signals locked via ISRO ground stations at Valavakkam.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: HELPLINES & GCC SERVICES ================= -->
+        <section id="content-contacts" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Emergency Helplines & Chennai Corporation Contacts</h2>
+                    <p class="text-sm text-slate-400">Direct dial numbers for GCC Control Room, Police, Disaster Response Teams, and Medical services.</p>
+                </div>
+                <button onclick="openAddContactModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-user-plus text-red-400"></i>
+                    <span>Add Personal Contact</span>
+                </button>
+            </div>
+
+            <!-- Official Helpline Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- GCC Control Room -->
+                <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="bg-red-500/20 text-red-400 p-3 rounded-xl">
+                                <i class="fa-solid fa-building-shield text-lg"></i>
+                            </div>
+                            <span class="text-xs bg-red-950 border border-red-800 text-red-300 font-bold px-2 py-1 rounded-lg">24x7 GCC</span>
+                        </div>
+                        <h3 class="font-bold text-white text-base">Chennai Corporation Control Room</h3>
+                        <p class="text-xs text-slate-400 mt-1">Monsoon & Waterlogging complaints</p>
+                    </div>
+                    <div class="mt-6 flex items-center justify-between">
+                        <span class="text-xl font-extrabold text-red-400 font-mono">1913</span>
+                        <a href="tel:1913" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>Call</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- State Emergency Operations Centre -->
+                <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="bg-amber-500/20 text-amber-400 p-3 rounded-xl">
+                                <i class="fa-solid fa-shield-halved text-lg"></i>
+                            </div>
+                            <span class="text-xs bg-amber-950 border border-amber-800 text-amber-300 font-bold px-2 py-1 rounded-lg">State EOC</span>
+                        </div>
+                        <h3 class="font-bold text-white text-base">State Emergency Operations Centre</h3>
+                        <p class="text-xs text-slate-400 mt-1">Tamil Nadu Disaster Management</p>
+                    </div>
+                    <div class="mt-6 flex items-center justify-between">
+                        <span class="text-xl font-extrabold text-amber-400 font-mono">1070</span>
+                        <a href="tel:1070" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>Call</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Police Emergency -->
+                <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="bg-blue-500/20 text-blue-400 p-3 rounded-xl">
+                                <i class="fa-solid fa-car-burst text-lg"></i>
+                            </div>
+                            <span class="text-xs bg-blue-950 border border-blue-800 text-blue-300 font-bold px-2 py-1 rounded-lg">Police</span>
+                        </div>
+                        <h3 class="font-bold text-white text-base">Chennai City Police Helpline</h3>
+                        <p class="text-xs text-slate-400 mt-1">Law, order & traffic emergency</p>
+                    </div>
+                    <div class="mt-6 flex items-center justify-between">
+                        <span class="text-xl font-extrabold text-blue-400 font-mono">100</span>
+                        <a href="tel:100" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>Call</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Medical Ambulance -->
+                <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="bg-emerald-500/20 text-emerald-400 p-3 rounded-xl">
+                                <i class="fa-solid fa-truck-medical text-lg"></i>
+                            </div>
+                            <span class="text-xs bg-emerald-950 border border-emerald-800 text-emerald-300 font-bold px-2 py-1 rounded-lg">Medical</span>
+                        </div>
+                        <h3 class="font-bold text-white text-base">Emergency Ambulance Service</h3>
+                        <p class="text-xs text-slate-400 mt-1">108 Ambulance / Trauma Care</p>
+                    </div>
+                    <div class="mt-6 flex items-center justify-between">
+                        <span class="text-xl font-extrabold text-emerald-400 font-mono">108</span>
+                        <a href="tel:108" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1.5">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>Call</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal Contacts Section -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm mt-8">
+                <h3 class="font-bold text-white text-base mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-address-book text-red-500"></i>
+                    <span>Personal & Family Emergency Contacts</span>
+                </h3>
+                <div id="personal-contacts-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: SHELTERS & CAPACITY ================= -->
+        <section id="content-shelters" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Chennai Relief Shelters & Capacity Monitor</h2>
+                    <p class="text-sm text-slate-400">Locate official GCC community halls, schools, and cyclone shelters with real-time occupancy status.</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <select id="shelter-status-filter" onchange="renderShelters()" class="py-2.5 px-4 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-red-500 font-medium">
+                        <option value="all">All Statuses</option>
+                        <option value="Available">Available Space</option>
+                        <option value="Limited">Limited Space</option>
+                        <option value="Full">Full / At Capacity</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Shelters Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="shelters-container">
+                <!-- Populated via JS -->
+            </div>
+        </section>
+
+        <!-- ================= TAB 5: VOLUNTEER BOARD ================= -->
+        <section id="content-volunteers" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Interactive Chennai Volunteer Coordination Board</h2>
+                    <p class="text-sm text-slate-400">Register as a relief volunteer or post community assistance requirements across Chennai zones.</p>
+                </div>
+                <button onclick="openVolunteerModal()" class="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors flex items-center justify-center space-x-2 shadow-lg shadow-red-600/30">
+                    <i class="fa-solid fa-hand-holding-heart"></i>
+                    <span>Register / Post Task</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="volunteer-board-container">
+                <!-- Populated via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 mt-12 py-6 text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>&copy; 2026 Chennai SafeGuard Hub. Developed for Greater Chennai Corporation Disaster Response.</p>
+            <div class="flex space-x-4">
+                <span class="hover:text-slate-300 cursor-pointer">ISRO NavIC Telemetry</span>
+                <span class="hover:text-slate-300 cursor-pointer">GCC Guidelines</span>
+                <span class="hover:text-slate-300 cursor-pointer">Emergency Privacy</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= MODALS & DIALOGS ================= -->
+
+    <!-- SOS Rescue Request Modal -->
+    <div id="sos-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-2 text-red-500 font-bold text-base">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Emergency SOS & Rescue Request</span>
+                </div>
+                <button onclick="closeSOSModal()" class="text-slate-400 hover:text-slate-200 p-2"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">Your coordinates will be locked via NavIC satellite positioning and dispatched to GCC emergency rescue cells.</p>
+            <form onsubmit="handleSOSSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                    <input type="text" id="sos-name" required placeholder="e.g. Ramesh Kumar" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Chennai Zone / Landmark</label>
+                    <input type="text" id="sos-location" required placeholder="e.g. Velachery 100 Feet Road, Near Phoenix Mall" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Emergency Nature</label>
+                    <select id="sos-type" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                        <option value="Water Logging / Trapped">Trapped in Water Logging</option>
+                        <option value="Medical Emergency">Medical Emergency / Senior Citizen</option>
+                        <option value="Power Outage / No Food">Severe Food / Power Shortage</option>
+                        <option value="Fallen Tree / Structural">Fallen Tree / Roof Damage</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Contact Phone Number</label>
+                    <input type="tel" id="sos-phone" required placeholder="+91 98400 XXXXX" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                </div>
+                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm shadow-lg shadow-red-600/30 transition-all flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-satellite-dish"></i>
+                    <span>Broadcast NavIC SOS Beacon</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- NavIC Satellite Telemetry Modal -->
+    <div id="navic-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-2 text-emerald-400 font-bold text-base">
+                    <i class="fa-solid fa-satellite"></i>
+                    <span>NavIC Satellite Telemetry & Geolocation</span>
+                </div>
+                <button onclick="toggleNavICModal()" class="text-slate-400 hover:text-slate-200 p-2"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-4 text-xs text-slate-300">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex justify-between font-mono"><span>Constellation:</span> <strong class="text-emerald-400">IRNSS (Indian Regional Navigation Satellite System)</strong></div>
+                    <div class="flex justify-between font-mono"><span>Active Satellites:</span> <strong class="text-white">IRNSS-1C, 1E, 1F, 1I</strong></div>
+                    <div class="flex justify-between font-mono"><span>Signal Band:</span> <strong class="text-white">L5 (1176.45 MHz) & S-band (2492.028 MHz)</strong></div>
+                    <div class="flex justify-between font-mono"><span>Position Locking:</span> <strong class="text-emerald-400">Locked to Chennai Grid</strong></div>
+                </div>
+                <p class="text-slate-400 leading-relaxed">NavIC provides highly accurate indigenous positioning over the Indian landmass and surrounding 1,500 km, ensuring reliable disaster telemetry even during heavy cyclonic storms.</p>
+                <div class="pt-2 flex justify-end">
+                    <button onclick="toggleNavICModal()" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2 rounded-xl text-xs">Close Telemetry</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Personal Contact Modal -->
+    <div id="contact-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-white text-base">Add Emergency Contact</h3>
+                <button onclick="closeAddContactModal()" class="text-slate-400 hover:text-slate-200 p-2"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleContactSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Contact Name & Relation</label>
+                    <input type="text" id="contact-name" required placeholder="e.g. Suresh Kumar (Brother)" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Phone Number</label>
+                    <input type="tel" id="contact-phone" required placeholder="+91 98840 XXXXX" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                </div>
+                <button type="submit" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl text-sm transition-all border border-slate-700">Save Contact</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Volunteer Task Registration Modal -->
+    <div id="volunteer-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-white text-base">Register Volunteer Task / Offer Help</h3>
+                <button onclick="closeVolunteerModal()" class="text-slate-400 hover:text-slate-200 p-2"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleVolunteerSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Your Name</label>
+                    <input type="text" id="vol-name" required placeholder="e.g. Karthik Ram" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Chennai Area / Zone</label>
+                    <input type="text" id="vol-area" required placeholder="e.g. Anna Nagar / Adyar" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Task Type</label>
+                    <select id="vol-type" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                        <option value="Food & Water Distribution">Food & Water Distribution</option>
+                        <option value="Medical Assistance">Medical Assistance</option>
+                        <option value="Boat Rescue Support">Boat Rescue Support</option>
+                        <option value="Shelter Management">Shelter Management</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Contact Details</label>
+                    <input type="text" id="vol-contact" required placeholder="Phone / WhatsApp" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-red-500">
+                </div>
+                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-lg shadow-red-600/30">Post to Volunteer Board</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 border border-slate-800 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center space-x-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">Action completed successfully.</span>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // MapLibre GL uses [lng, lat] order
+        const CHENNAI_CENTER_LNG_LAT = [80.2250, 13.0350];
+        let userLatLng = [13.0827, 80.2707];
+        let frontMap = null;
+        let zoneMap = null;
+        let frontMarkers = { zones: [], incidents: [], shelters: [], user: null };
+        let frontFilter = 'all';
+
+        // Keyless map styles (OpenFreeMap vector styles + OSM raster fallback)
+        const MAP_STYLES = {
+            dark: 'https://tiles.openfreemap.org/styles/dark',
+            fiord: 'https://tiles.openfreemap.org/styles/fiord',
+            osm: {
+                version: 8,
+                sources: {
+                    osm: {
+                        type: 'raster',
+                        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                        tileSize: 256,
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }
+                },
+                layers: [{ id: 'osm-tiles', type: 'raster', source: 'osm' }]
+            }
+        };
+
+        // Tab Switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-red-500', 'text-red-400');
+                btn.classList.add('border-transparent', 'text-slate-400');
+            });
+            document.getElementById('content-' + tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-' + tabId);
+            activeBtn.classList.remove('border-transparent', 'text-slate-400');
+            activeBtn.classList.add('border-red-500', 'text-red-400');
+
+            if (tabId === 'dashboard' && frontMap) {
+                setTimeout(() => frontMap.resize(), 60);
+            }
+            if (tabId === 'map' && zoneMap) {
+                setTimeout(() => zoneMap.resize(), 60);
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        // Safety Status
+        function setChennaiStatus(status) {
+            document.getElementById('badge-safe').classList.add('hidden');
+            document.getElementById('badge-assist').classList.add('hidden');
+            document.getElementById('badge-rescue').classList.add('hidden');
+
+            if (status === 'Safe') document.getElementById('badge-safe').classList.remove('hidden');
+            if (status === 'Need Assistance') document.getElementById('badge-assist').classList.remove('hidden');
+            if (status === 'Critical Rescue') document.getElementById('badge-rescue').classList.remove('hidden');
+
+            showToast('Safety Status updated to: ' + status);
+        }
+
+        function refreshFeed() {
+            const icon = document.getElementById('refresh-icon');
+            icon.classList.add('fa-spin');
+            setTimeout(() => {
+                icon.classList.remove('fa-spin');
+                updateNavICTelemetryDisplay();
+                showToast('Chennai incident feed & live map markers synchronized with NavIC telemetry.');
+            }, 800);
+        }
+
+        // Chennai Zones Data (coords stored as [lat, lng])
+        const chennaiZones = [
+            { name: "T. Nagar", zone: "Zone IX", coords: [13.0418, 80.2341], risk: "Moderate Waterlogging", severity: "amber", desc: "Commercial hub near Panagal Park. Drainage pumps operational." },
+            { name: "Anna Nagar", zone: "Zone VIII", coords: [13.0850, 80.2101], risk: "Normal", severity: "emerald", desc: "Residential sector. Roundabouts clear. Safe shelters active." },
+            { name: "Adyar", zone: "Zone XIII", coords: [13.0012, 80.2565], risk: "High (River Level)", severity: "red", desc: "Proximity to Adyar river mouth. Monitoring water level closely." },
+            { name: "Velachery", zone: "Zone XIV", coords: [12.9756, 80.2207], risk: "Severe Waterlogging", severity: "red", desc: "Low-lying subway areas closed. Boat rescue teams staged." },
+            { name: "Marina Beach", zone: "Zone VIII", coords: [13.0500, 80.2824], risk: "High Surf / Wind", severity: "red", desc: "Coastal stretch closed to public. Relief camps active nearby." },
+            { name: "Mylapore", zone: "Zone IX", coords: [13.0368, 80.2676], risk: "Moderate", severity: "amber", desc: "Temple heritage zone. Normal drainage with minor pooling." },
+            { name: "Guindy", zone: "Zone XIII", coords: [13.0067, 80.2206], risk: "Low", severity: "emerald", desc: "Industrial estate and National Park vicinity secure." },
+            { name: "Tambaram", zone: "GCC Outer", coords: [12.9249, 80.1490], risk: "Moderate", severity: "amber", desc: "Suburban railway hub. Lake overflow monitored." }
+        ];
+
+        // Live Incidents Data for Map Markers
+        const liveIncidents = [
+            { title: "Velachery 100ft Rd Waterlogging", area: "Velachery", coords: [12.9791, 80.2212], severity: "red", icon: "fa-water", badge: "Traffic Diversion", desc: "Water level approx 1.5 ft near Vijaya Nagar junction." },
+            { title: "Alwarpet Fallen Tree", area: "Alwarpet", coords: [13.0335, 80.2512], severity: "amber", icon: "fa-tree", badge: "Clearing In Progress", desc: "Tree branch blocking one lane near TTK Road junction." },
+            { title: "Marina Service Rd Relief Camp", area: "Marina Beach", coords: [13.0525, 80.2810], severity: "emerald", icon: "fa-house-chimney-medical", badge: "Shelter Open", desc: "Relief center active with food packets & medical kits." }
+        ];
+
+        // Shelters Data
+        const sheltersData = [
+            { name: "GCC Community Hall, T. Nagar", area: "T. Nagar (Zone IX)", coords: [13.0402, 80.2375], status: "Available", capacity: "60% Full", contact: "044-28341111", amenities: "Cots, Drinking Water, Medical" },
+            { name: "Anna Nagar Higher Sec School", area: "Anna Nagar (Zone VIII)", coords: [13.0865, 80.2130], status: "Available", capacity: "40% Full", contact: "044-26262222", amenities: "Food Packets, Backup Power" },
+            { name: "Adyar Corporation School", area: "Adyar (Zone XIII)", coords: [13.0045, 80.2540], status: "Limited", capacity: "85% Full", contact: "044-24413333", amenities: "Medical Camp, Boat Access" },
+            { name: "Velachery GCC Multipurpose Hall", area: "Velachery (Zone XIV)", coords: [12.9732, 80.2185], status: "Full", capacity: "100% Full", contact: "044-22434444", amenities: "Emergency Triage (Divert to Guindy)" },
+            { name: "Mylapore Cultural Centre", area: "Mylapore (Zone IX)", coords: [13.0355, 80.2695], status: "Available", capacity: "30% Full", contact: "044-24985555", amenities: "Food, Rest Facilities" },
+            { name: "Tambaram Municipal Hall", area: "Tambaram Outer", coords: [12.9265, 80.1520], status: "Available", capacity: "50% Full", contact: "044-22266666", amenities: "Shelter & Relief Kits" }
+        ];
+
+        function formatLatLng(coords) {
+            return {
+                lat: coords[0].toFixed(4) + '° N',
+                lng: coords[1].toFixed(4) + '° E'
+            };
+        }
+
+        function toLngLat(coords) {
+            return [coords[1], coords[0]];
+        }
+
+        function getSeverityStyles(severity) {
+            const palette = {
+                red: { hex: '#ef4444', pulse: 'rgba(239, 68, 68, 0.45)', badgeClass: 'bg-red-950 border-red-800 text-red-300' },
+                amber: { hex: '#f59e0b', pulse: 'rgba(245, 158, 11, 0.4)', badgeClass: 'bg-amber-950 border-amber-800 text-amber-300' },
+                emerald: { hex: '#10b981', pulse: 'rgba(16, 185, 129, 0.35)', badgeClass: 'bg-emerald-950 border-emerald-800 text-emerald-300' },
+                cyan: { hex: '#22d3ee', pulse: 'rgba(34, 211, 238, 0.45)', badgeClass: 'bg-cyan-950 border-cyan-800 text-cyan-300' }
+            };
+            return palette[severity] || palette.amber;
+        }
+
+        function createMarkerElement(severity, iconClass, pulse = false) {
+            const style = getSeverityStyles(severity);
+            const wrapper = document.createElement('div');
+            wrapper.className = 'custom-pin-wrapper';
+            wrapper.innerHTML =
+                (pulse ? `<div class="custom-pin-pulse" style="background:${style.pulse};"></div>` : '') +
+                `<div class="custom-pin-core" style="background:${style.hex};"><i class="fa-solid ${iconClass}"></i></div>`;
+            return wrapper;
+        }
+
+        // Build GeoJSON circular polygon around [lat, lng] to render area coverage rings
+        function createGeoJSONCircle(latLng, radiusKm = 1.3, steps = 48) {
+            const [lat, lng] = latLng;
+            const ring = [];
+            const dx = radiusKm / (111.32 * Math.cos((lat * Math.PI) / 180));
+            const dy = radiusKm / 110.574;
+            for (let i = 0; i <= steps; i++) {
+                const theta = (i / steps) * 2 * Math.PI;
+                ring.push([lng + dx * Math.cos(theta), lat + dy * Math.sin(theta)]);
+            }
+            return ring;
+        }
+
+        function addZoneRingsLayer(map) {
+            const features = chennaiZones.map(z => ({
+                type: 'Feature',
+                properties: { color: getSeverityStyles(z.severity).hex },
+                geometry: { type: 'Polygon', coordinates: [createGeoJSONCircle(z.coords, 1.35)] }
+            }));
+
+            if (!map.getSource('zone-rings')) {
+                map.addSource('zone-rings', {
+                    type: 'geojson',
+                    data: { type: 'FeatureCollection', features }
+                });
+                map.addLayer({
+                    id: 'zone-rings-fill',
+                    type: 'fill',
+                    source: 'zone-rings',
+                    paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.14 }
+                });
+                map.addLayer({
+                    id: 'zone-rings-line',
+                    type: 'line',
+                    source: 'zone-rings',
+                    paint: { 'line-color': ['get', 'color'], 'line-width': 1.5, 'line-opacity': 0.75 }
+                });
+            }
+        }
+
+        function createMapInstance(containerId, centerLngLat, zoom) {
+            const map = new maplibregl.Map({
+                container: containerId,
+                style: MAP_STYLES.dark,
+                center: centerLngLat,
+                zoom: zoom
+            });
+            map.addControl(new maplibregl.NavigationControl(), 'top-left');
+
+            let fellBackToOsm = false;
+            map.on('style.load', () => {
+                addZoneRingsLayer(map);
+                if (containerId === 'front-live-map') {
+                    const showZones = frontFilter === 'all' || frontFilter === 'zones';
+                    const vis = showZones ? 'visible' : 'none';
+                    map.setLayoutProperty('zone-rings-fill', 'visibility', vis);
+                    map.setLayoutProperty('zone-rings-line', 'visibility', vis);
+                }
+            });
+            map.on('error', (e) => {
+                if (!fellBackToOsm && !map.isStyleLoaded() && !e.sourceId) {
+                    fellBackToOsm = true;
+                    map.setStyle(MAP_STYLES.osm);
+                }
+            });
+            return map;
+        }
+
+        function addZoneMarkersToMap(map, targetArray, onZoneClick) {
+            chennaiZones.forEach((z, idx) => {
+                const style = getSeverityStyles(z.severity);
+                const formatted = formatLatLng(z.coords);
+                const el = createMarkerElement(z.severity, 'fa-location-dot', z.severity === 'red');
+                el.addEventListener('click', () => {
+                    if (onZoneClick) onZoneClick(idx);
+                });
+
+                const popup = new maplibregl.Popup({ offset: 18 }).setHTML(`
+                    <div class="min-w-[205px] space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-mono font-bold text-red-400 uppercase">${z.zone}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${style.badgeClass}">${z.risk}</span>
+                        </div>
+                        <h4 class="text-sm font-bold text-white">${z.name}</h4>
+                        <p class="text-[11px] text-slate-300 leading-snug">${z.desc}</p>
+                        <div class="text-[10px] font-mono text-slate-400 pt-1 border-t border-slate-800">
+                            ${formatted.lat}, ${formatted.lng}
+                        </div>
+                        <button onclick="triggerSOSModal('${z.name}')" class="w-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold py-1.5 rounded-lg transition-colors">
+                            SOS Rescue for ${z.name}
+                        </button>
+                    </div>
+                `);
+
+                const marker = new maplibregl.Marker({ element: el })
+                    .setLngLat(toLngLat(z.coords))
+                    .setPopup(popup)
+                    .addTo(map);
+
+                if (targetArray) targetArray.push(marker);
+            });
+        }
+
+        function initLiveMaps() {
+            if (typeof maplibregl === 'undefined') {
+                document.getElementById('front-live-map').innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-400 p-6">Unable to load MapLibre GL library. Check network connection.</div>';
+                return;
+            }
+
+            // 1. Front Page Live Map
+            frontMap = createMapInstance('front-live-map', CHENNAI_CENTER_LNG_LAT, 11.2);
+
+            addZoneMarkersToMap(frontMap, frontMarkers.zones, (idx) => {
+                const z = chennaiZones[idx];
+                const formatted = formatLatLng(z.coords);
+                document.getElementById('front-map-status').innerText = `Active Area: ${z.name} (${formatted.lat}, ${formatted.lng})`;
+            });
+
+            // Incident markers
+            liveIncidents.forEach(inc => {
+                const style = getSeverityStyles(inc.severity);
+                const el = createMarkerElement(inc.severity, inc.icon, inc.severity === 'red');
+                const popup = new maplibregl.Popup({ offset: 18 }).setHTML(`
+                    <div class="min-w-[200px] space-y-1.5">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${style.badgeClass}">${inc.badge}</span>
+                        <h4 class="text-sm font-bold text-white pt-1">${inc.title}</h4>
+                        <p class="text-[11px] text-slate-300 leading-snug">${inc.desc}</p>
+                        <div class="text-[10px] text-slate-400 font-mono">Area: ${inc.area}</div>
+                    </div>
+                `);
+                const marker = new maplibregl.Marker({ element: el })
+                    .setLngLat(toLngLat(inc.coords))
+                    .setPopup(popup)
+                    .addTo(frontMap);
+                frontMarkers.incidents.push(marker);
+            });
+
+            // Shelter markers
+            sheltersData.forEach(s => {
+                const sev = s.status === 'Available' ? 'emerald' : (s.status === 'Limited' ? 'amber' : 'red');
+                const style = getSeverityStyles(sev);
+                const el = createMarkerElement(sev, 'fa-house-chimney-medical', false);
+                const popup = new maplibregl.Popup({ offset: 18 }).setHTML(`
+                    <div class="min-w-[200px] space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${style.badgeClass}">${s.status}</span>
+                            <span class="text-[10px] font-mono text-slate-400">${s.capacity}</span>
+                        </div>
+                        <h4 class="text-sm font-bold text-white">${s.name}</h4>
+                        <p class="text-[11px] text-slate-300">${s.amenities}</p>
+                        <div class="text-[10px] font-mono text-slate-400">Desk: ${s.contact}</div>
+                    </div>
+                `);
+                const marker = new maplibregl.Marker({ element: el })
+                    .setLngLat(toLngLat(s.coords))
+                    .setPopup(popup)
+                    .addTo(frontMap);
+                frontMarkers.shelters.push(marker);
+            });
+
+            renderUserMarker();
+
+            // 2. Tab 2 Zone Map
+            zoneMap = createMapInstance('zone-live-map', toLngLat(chennaiZones[0].coords), 11.6);
+            addZoneMarkersToMap(zoneMap, null, (idx) => selectZone(idx));
+        }
+
+        function changeFrontMapStyle(styleKey) {
+            if (!frontMap || !MAP_STYLES[styleKey]) return;
+            frontMap.setStyle(MAP_STYLES[styleKey]);
+            showToast('Map view switched to ' + styleKey.toUpperCase());
+        }
+
+        function renderUserMarker() {
+            if (!frontMap) return;
+            if (frontMarkers.user) frontMarkers.user.remove();
+
+            const formatted = formatLatLng(userLatLng);
+            const el = createMarkerElement('cyan', 'fa-satellite-dish', true);
+            const popup = new maplibregl.Popup({ offset: 18 }).setHTML(`
+                <div class="space-y-1">
+                    <span class="text-[10px] font-mono font-bold text-cyan-400">NavIC LOCKED POSITION</span>
+                    <h4 class="text-sm font-bold text-white">Your Current Telemetry</h4>
+                    <div class="text-[11px] font-mono text-slate-300">${formatted.lat}, ${formatted.lng}</div>
+                </div>
+            `);
+            frontMarkers.user = new maplibregl.Marker({ element: el })
+                .setLngLat(toLngLat(userLatLng))
+                .setPopup(popup)
+                .addTo(frontMap);
+        }
+
+        function renderFrontAreaPills() {
+            const container = document.getElementById('front-area-pills');
+            container.innerHTML = '';
+            chennaiZones.forEach((z, idx) => {
+                const dotColor = z.severity === 'red' ? 'bg-red-500' : (z.severity === 'amber' ? 'bg-amber-500' : 'bg-emerald-500');
+                container.innerHTML += `
+                    <button onclick="focusFrontZone(${idx})" class="shrink-0 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200 px-3 py-1.5 rounded-xl flex items-center space-x-2 transition-colors">
+                        <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+                        <span class="font-medium">${z.name}</span>
+                    </button>
+                `;
+            });
+        }
+
+        function focusFrontZone(idx) {
+            const z = chennaiZones[idx];
+            if (!frontMap) return;
+            const formatted = formatLatLng(z.coords);
+            frontMap.flyTo({ center: toLngLat(z.coords), zoom: 13.5, duration: 700 });
+            document.getElementById('front-map-status').innerText = `Active Area: ${z.name} (${formatted.lat}, ${formatted.lng})`;
+
+            // Close other popups and open the chosen zone popup
+            [...frontMarkers.zones, ...frontMarkers.incidents, ...frontMarkers.shelters].forEach(m => {
+                if (m.getPopup().isOpen()) m.togglePopup();
+            });
+            const target = frontMarkers.zones[idx];
+            if (target && !target.getPopup().isOpen()) target.togglePopup();
+        }
+
+        function focusFrontMapCoords(lat, lng, label) {
+            if (!frontMap) return;
+            scrollToFrontMap();
+            frontMap.flyTo({ center: [lng, lat], zoom: 14.5, duration: 700 });
+            const formatted = formatLatLng([lat, lng]);
+            document.getElementById('front-map-status').innerText = `Active Area: ${label} (${formatted.lat}, ${formatted.lng})`;
+        }
+
+        function setFrontMapFilter(mode) {
+            frontFilter = mode;
+            document.querySelectorAll('.map-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-red-600', 'text-white');
+                btn.classList.add('text-slate-400');
+            });
+            const active = document.getElementById('filter-btn-' + mode);
+            active.classList.add('bg-red-600', 'text-white');
+            active.classList.remove('text-slate-400');
+
+            const showZones = mode === 'all' || mode === 'zones';
+            const showIncidents = mode === 'all' || mode === 'incidents';
+            const showShelters = mode === 'all' || mode === 'shelters';
+
+            frontMarkers.zones.forEach(m => { m.getElement().style.display = showZones ? 'flex' : 'none'; });
+            frontMarkers.incidents.forEach(m => { m.getElement().style.display = showIncidents ? 'flex' : 'none'; });
+            frontMarkers.shelters.forEach(m => { m.getElement().style.display = showShelters ? 'flex' : 'none'; });
+
+            if (frontMap && frontMap.getLayer('zone-rings-fill')) {
+                const vis = showZones ? 'visible' : 'none';
+                frontMap.setLayoutProperty('zone-rings-fill', 'visibility', vis);
+                frontMap.setLayoutProperty('zone-rings-line', 'visibility', vis);
+            }
+        }
+
+        function resetFrontMapView() {
+            if (!frontMap) return;
+            frontMap.flyTo({ center: CHENNAI_CENTER_LNG_LAT, zoom: 11.2, duration: 600 });
+            document.getElementById('front-map-status').innerText = 'Active Area: Greater Chennai (13.0350° N, 80.2250° E)';
+        }
+
+        function locateUserOnMap() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        userLatLng = [pos.coords.latitude, pos.coords.longitude];
+                        updateNavICTelemetryDisplay();
+                        renderUserMarker();
+                        if (frontMap) frontMap.flyTo({ center: toLngLat(userLatLng), zoom: 13.5, duration: 700 });
+                        showToast('NavIC & GPS location locked on live map.');
+                    },
+                    () => {
+                        renderUserMarker();
+                        if (frontMap) frontMap.flyTo({ center: toLngLat(userLatLng), zoom: 13.5, duration: 700 });
+                        showToast('Using NavIC Chennai Grid fallback lock.');
+                    },
+                    { timeout: 4000 }
+                );
+            } else {
+                renderUserMarker();
+                if (frontMap) frontMap.flyTo({ center: toLngLat(userLatLng), zoom: 13.5, duration: 700 });
+            }
+        }
+
+        function updateNavICTelemetryDisplay() {
+            const formatted = formatLatLng(userLatLng);
+            document.getElementById('nav-lat').innerText = formatted.lat;
+            document.getElementById('nav-lng').innerText = formatted.lng;
+        }
+
+        function scrollToFrontMap() {
+            const card = document.getElementById('front-map-card');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function renderChennaiZones() {
+            const grid = document.getElementById('chennai-zone-grid');
+            grid.innerHTML = '';
+            chennaiZones.forEach((z, idx) => {
+                grid.innerHTML += `
+                    <button onclick="selectZone(${idx})" class="p-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-left transition-all group">
+                        <span class="text-[10px] text-red-400 font-mono font-bold block">${z.zone}</span>
+                        <h4 class="font-bold text-white text-xs mt-1 group-hover:text-red-400">${z.name}</h4>
+                        <span class="text-[10px] text-slate-500 mt-1 block">${z.risk}</span>
+                    </button>
+                `;
+            });
+        }
+
+        function selectZone(idx) {
+            const z = chennaiZones[idx];
+            const formatted = formatLatLng(z.coords);
+            document.getElementById('map-zone-tag').innerText = z.zone + ' - Chennai';
+            document.getElementById('map-zone-title').innerText = z.name + ' Sector';
+            document.getElementById('map-zone-risk').innerText = z.risk;
+            document.getElementById('map-val-lat').innerText = formatted.lat;
+            document.getElementById('map-val-lng').innerText = formatted.lng;
+            document.getElementById('map-zone-desc').innerText = z.desc;
+
+            if (zoneMap) {
+                zoneMap.flyTo({ center: toLngLat(z.coords), zoom: 13.5, duration: 600 });
+            }
+        }
+
+        function renderShelters() {
+            const container = document.getElementById('shelters-container');
+            const filter = document.getElementById('shelter-status-filter').value;
+            container.innerHTML = '';
+
+            const filtered = sheltersData.filter(s => {
+                if (filter === 'all') return true;
+                return s.status === filter;
+            });
+
+            filtered.forEach(s => {
+                let badge = 'bg-emerald-950 border-emerald-800 text-emerald-300';
+                if (s.status === 'Limited') badge = 'bg-amber-950 border-amber-800 text-amber-300';
+                if (s.status === 'Full') badge = 'bg-red-950 border-red-800 text-red-300';
+
+                container.innerHTML += `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-lg border ${badge}">${s.status}</span>
+                                <span class="text-xs text-slate-400 font-mono">${s.capacity}</span>
+                            </div>
+                            <h3 class="font-bold text-white text-base">${s.name}</h3>
+                            <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-location-dot mr-1 text-red-400"></i>${s.area}</p>
+                            <div class="mt-4 pt-3 border-t border-slate-800 space-y-1.5 text-xs text-slate-300">
+                                <p><span class="text-slate-500 font-semibold">Amenities:</span> ${s.amenities}</p>
+                                <p><span class="text-slate-500 font-semibold">Shelter Helpline:</span> <span class="font-mono">${s.contact}</span></p>
+                            </div>
+                        </div>
+                        <div class="mt-6">
+                            <a href="tel:${s.contact}" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center space-x-1.5 transition-colors border border-slate-700">
+                                <i class="fa-solid fa-phone text-red-400"></i>
+                                <span>Call Shelter Desk</span>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Volunteer Board State & Rendering
+        let volunteerPosts = [
+            { name: "Karthik R.", area: "Velachery", type: "Food & Water Distribution", contact: "+91 98400 12345", time: "25m ago" },
+            { name: "Dr. Priya S.", area: "Adyar", type: "Medical Assistance", contact: "+91 98411 67890", time: "1h ago" },
+            { name: "Chennai Youth Brigade", area: "T. Nagar", type: "Boat Rescue Support", contact: "+91 98422 11223", time: "2h ago" }
+        ];
+
+        function renderVolunteerBoard() {
+            const container = document.getElementById('volunteer-board-container');
+            container.innerHTML = '';
+            volunteerPosts.forEach(p => {
+                container.innerHTML += `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[10px] bg-red-950 border border-red-800 text-red-300 font-bold px-2.5 py-0.5 rounded">${p.type}</span>
+                                <span class="text-xs text-slate-500 font-mono">${p.time}</span>
+                            </div>
+                            <h3 class="font-bold text-white text-base mt-2">${p.name}</h3>
+                            <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-location-dot text-red-400 mr-1"></i>Area: ${p.area}</p>
+                            <p class="text-xs text-slate-300 mt-3 font-mono bg-slate-950 p-2.5 rounded-xl border border-slate-800">Contact: ${p.contact}</p>
+                        </div>
+                        <div class="mt-5">
+                            <a href="tel:${p.contact}" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center space-x-1.5 transition-colors">
+                                <i class="fa-solid fa-phone"></i>
+                                <span>Connect with Volunteer</span>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Personal Contacts State
+        let personalContacts = [
+            { name: "Suresh Kumar (Brother)", phone: "+91 98401 55555", relation: "Family" },
+            { name: "Dr. Ramesh (Family Clinic)", phone: "+91 98402 77777", relation: "Medical" }
+        ];
+
+        function renderPersonalContacts() {
+            const container = document.getElementById('personal-contacts-container');
+            container.innerHTML = '';
+            personalContacts.forEach((c, idx) => {
+                container.innerHTML += `
+                    <div class="bg-slate-950 border border-slate-800 p-4 rounded-xl flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] bg-slate-800 text-slate-300 font-bold px-2 py-0.5 rounded">${c.relation}</span>
+                                <button onclick="deleteContact(${idx})" class="text-slate-500 hover:text-red-400 text-xs"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                            <h4 class="font-bold text-white text-sm mt-2">${c.name}</h4>
+                            <p class="text-xs text-slate-400 mt-0.5 font-mono">${c.phone}</p>
+                        </div>
+                        <div class="mt-4">
+                            <a href="tel:${c.phone}" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2 rounded-lg text-xs flex items-center justify-center space-x-1.5 transition-colors border border-slate-700">
+                                <i class="fa-solid fa-phone text-red-400"></i>
+                                <span>Call Contact</span>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Modal Controllers
+        function triggerSOSModal(prefillArea) {
+            if (prefillArea) {
+                document.getElementById('sos-location').value = prefillArea + ', Chennai';
+            }
+            document.getElementById('sos-modal').classList.remove('hidden');
+        }
+        function closeSOSModal() { document.getElementById('sos-modal').classList.add('hidden'); }
+        function handleSOSSubmit(e) {
+            e.preventDefault();
+            closeSOSModal();
+            showToast('NavIC SOS Beacon broadcasted successfully to GCC Command Centre!');
+        }
+
+        function toggleNavICModal() {
+            const modal = document.getElementById('navic-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        function openAddContactModal() { document.getElementById('contact-modal').classList.remove('hidden'); }
+        function closeAddContactModal() { document.getElementById('contact-modal').classList.add('hidden'); }
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('contact-name').value;
+            const phone = document.getElementById('contact-phone').value;
+            personalContacts.push({ name, phone, relation: "Personal" });
+            renderPersonalContacts();
+            closeAddContactModal();
+            showToast('Personal emergency contact saved.');
+            e.target.reset();
+        }
+        function deleteContact(idx) {
+            personalContacts.splice(idx, 1);
+            renderPersonalContacts();
+            showToast('Contact removed.');
+        }
+
+        function openVolunteerModal() { document.getElementById('volunteer-modal').classList.remove('hidden'); }
+        function closeVolunteerModal() { document.getElementById('volunteer-modal').classList.add('hidden'); }
+        function handleVolunteerSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('vol-name').value;
+            const area = document.getElementById('vol-area').value;
+            const type = document.getElementById('vol-type').value;
+            const contact = document.getElementById('vol-contact').value;
+            volunteerPosts.unshift({ name, area, type, contact, time: "Just now" });
+            renderVolunteerBoard();
+            closeVolunteerModal();
+            showToast('Volunteer post added to Chennai board.');
+            e.target.reset();
+        }
+
+        // Window Init
+        window.onload = function() {
+            renderChennaiZones();
+            renderFrontAreaPills();
+            renderShelters();
+            renderVolunteerBoard();
+            renderPersonalContacts();
+            initLiveMaps();
+        };
+    </script>
+</body>
+</html>
